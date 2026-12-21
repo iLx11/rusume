@@ -1,0 +1,23 @@
+[package]
+name = "folio-resume"
+version = "1.0.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"
+rmcp = { version = "3.16", default-features = false, features = ["server", "transport-io"] }
+rfd = "0.15"
+webview2-com = "0.39"
+windows = "0.62"
+tokio = { version = "1", features = ["sync", "time", "fs", "process", "io-util", "rt"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+strip = true
+opt-level = "s"

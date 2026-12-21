@@ -1,0 +1,34 @@
+{
+  "name": "folio-resume",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "build": "vue-tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "desktop": "tauri dev",
+    "release": "tauri build --no-bundle",
+    "test": "node tests/check.mjs && node tests/mcp.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.5",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@tauri-apps/api": "^2.8.0",
+    "dompurify": "^3.2.6",
+    "html-to-image": "^1.11.13",
+    "idb-keyval": "^6.2.2",
+    "lucide-vue-next": "^0.545.0",
+    "pdf-lib": "^1.17.1",
+    "vue": "^3.5.20",
+    "zod": "^4.1.5"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.8.0",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "playwright-core": "^1.55.0",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.6",
+    "vue-tsc": "^3.0.7"
+  }
+}

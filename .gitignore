@@ -1,0 +1,10 @@
+node_modules/
+dist/
+tmp/
+output/
+Folio-Windows-x64.zip*
+.taste-skill/
+src-tauri/target/
+src-tauri/gen/
+*.local
+.env*
