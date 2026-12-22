@@ -10,7 +10,8 @@ function sync() {
 }
 onMounted(sync)
 watch(v, sync)
-function input() {
+function input(event?: Event) {
+  if (event instanceof InputEvent && event.isComposing) return
   if (field.value) v.value = clean(field.value.innerHTML)
 }
 function paste(e: ClipboardEvent) {
@@ -24,6 +25,7 @@ function paste(e: ClipboardEvent) {
     :contenteditable="!props.readonly && !preview && !busy"
     spellcheck="false"
     @input="input"
+    @compositionend="input()"
     @paste.prevent="paste"
     @drop.prevent
     @keydown.enter="single && $event.preventDefault()"

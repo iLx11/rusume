@@ -31,10 +31,16 @@ try {
   assert.equal(ended.isError,true)
   assert.match(ended.content[0].text,/未读取或修改正式简历/)
   const first = await read()
-  assert.ok(first.live === false && first.sections.length === 5)
-  assert.ok(first.sections.every(s => s.items.length === 1 && s.items.every(i => !i.title && !i.body && !i.date && !i.tags)))
-  console.log('Passed: standalone MCP, empty first run, visible scope')
-  const [summary, work, project] = first.sections
+  assert.equal(first.live, false)
+  assert.deepEqual(first.sections.map(s => s.title), ['个人简介','专业技能','工作经历','教育经历','硬件与固件项目','软件与调试工具'])
+  assert.ok(first.sections.every(s => s.items.length && s.items.every(i => i.body)))
+  assert.match(first.sections[2].items[0].title, /（虚构）/)
+  assert.match(first.sections[3].items[0].title, /（虚构）/)
+  assert.equal(first.sections[4].items[0].title, '室内空气质量提示终端')
+  assert.doesNotMatch(JSON.stringify(first), /candidate@example\.invalid|示例候选人/)
+  assert.deepEqual(await read(), first)
+  console.log('Passed: standalone MCP, fictional first-run content, stable IDs, visible scope')
+  const [summary, , work, , project] = first.sections
   const change = {
     documentId:first.documentId, revision:first.revision,
     operations:[
@@ -44,7 +50,7 @@ try {
   }
   const preview = await call('apply_resume_edits',change)
   assert.equal(preview.dryRun,true)
-  assert.equal(preview.sections[1].id,project.id)
+  assert.equal(preview.sections[2].id,project.id)
   assert.equal((await read()).revision,first.revision)
   const saved = await call('apply_resume_edits',{...change,dryRun:false})
   const after = await read()

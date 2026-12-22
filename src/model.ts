@@ -150,12 +150,12 @@ export function clean(raw: string) {
       'sup',
       'mark',
     ],
-    ALLOWED_ATTR: ['color', 'style', 'href', 'size', 'face'],
+    ALLOWED_ATTR: ['color', 'style', 'href', 'size', 'face', 'start'],
     ALLOW_DATA_ATTR: false,
     ALLOWED_URI_REGEXP: /^(https?:\/\/|mailto:|tel:|[^:]*$)/i,
   })
 }
-DOMPurify.addHook('uponSanitizeAttribute', (_, data) => {
+DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
   if (data.attrName === 'style')
     data.attrValue = data.attrValue
       .split(';')
@@ -167,6 +167,7 @@ DOMPurify.addHook('uponSanitizeAttribute', (_, data) => {
       )
       .join(';')
   if (data.attrName === 'href' && !validLink(data.attrValue)) data.keepAttr = false
+  if (data.attrName === 'start' && (node.nodeName !== 'OL' || !/^-?\d{1,9}$/.test(data.attrValue))) data.keepAttr = false
 })
 export function validLink(v: string) {
   return /^(https?:\/\/|mailto:|tel:)/i.test(v) ? v : undefined
@@ -246,6 +247,7 @@ export const schema = z
       paper: hex,
       numbers: z.boolean(),
       art: z.boolean(),
+      // Old backups without this field retain their original layout.
       compactPages: z.boolean().default(false),
     }),
     sections: z.array(sectionSchema).min(1).max(200),
@@ -265,7 +267,13 @@ export type Resume = z.infer<typeof schema>
 export type Section = z.infer<typeof sectionSchema>
 export type Item = z.infer<typeof entrySchema>
 export type Layer = z.infer<typeof elementSchema>
-export type Block = { section: Section; item?: Item; first: boolean }
+export type BodyFragment = {
+  start: number
+  html: string
+  isCurrent: (source: string) => boolean
+  write: (source: string, html: string) => string | undefined
+}
+export type Block = { section: Section; item?: Item; first: boolean; fragment?: BodyFragment }
 export const item = (
   head = '',
   body = '',
@@ -299,7 +307,7 @@ export const defaults: Resume['style'] = {
   paper: '#ffffff',
   numbers: false,
   art: false,
-  compactPages: false,
+  compactPages: true,
 }
 export function initial(): Resume {
   const profile = section('基本信息')

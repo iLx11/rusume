@@ -54,6 +54,8 @@ export async function testEditor(page) {
   await click('.brand')
   await byText('新建')
   assert.equal(await q('.docname').innerText(),'未命名简历')
+  const compact = page.getByRole('checkbox', {name:'自动紧凑分页', exact:true})
+  assert.equal(await compact.isChecked(),true)
   await click('.brand')
   assert.equal(await q('.file').count(),3)
   page.once('dialog',d => d.dismiss())
@@ -104,6 +106,8 @@ export async function testEditor(page) {
   await page.getByRole('checkbox', {name:'页眉插画', exact:true}).check()
   await q('.sheet .circuit').waitFor()
   await title('重置样式')
+  assert.equal(await compact.isChecked(),true)
+  await compact.uncheck() // Test a manual module break with compact pagination off.
   console.log('Passed: contact, portrait, long address, typography, margins, colors, page options and reset')
 
   await byText('添加模块')

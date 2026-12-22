@@ -122,6 +122,17 @@
 .sheet .piece:hover .paper-grip, .sheet .paper-grip:focus-visible { opacity: 1 }
 .sheet .paper-grip:hover:not(:disabled) { background: var(--tint) }
 .sheet .paper-grip:hover svg { color: var(--brand) }
+.sheet .fragment-edit {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: min(25px, var(--mx) - 1px);
+  min-width: 15px;
+  height: 25px;
+  padding: 0;
+  opacity: 0;
+}
+.sheet .piece:hover > .fragment-edit, .sheet .fragment-edit:focus-visible { opacity: 1; }
 .editable p,
 .editable ul,
 .editable ol {
@@ -648,7 +659,7 @@
     -webkit-print-color-adjust: exact;
   }
   .workspace :is(.top, aside, .toolbar, .zoom, .probe, .addpage, .handle, .veil, .toast, .alert, .scrim, .exercise),
-  .piece.chosen:before, .paper-grip, .drag-overlay {
+  .piece.chosen:before, .paper-grip, .fragment-edit, .drag-overlay {
     display: none !important;
   }
   .moving { opacity: 1 }

@@ -50,7 +50,7 @@ async function raster(ext: string, title: string) {
 export async function exportFile(ext: string) {
   if (busy.value) return
   if (overflow.value && !['txt', 'json'].includes(ext)) {
-    toast('单条内容超出一页，请拆成两条或调整字号后导出')
+    toast('单条内容超出一页，请拆成较短的段落或条目后导出')
     return
   }
   const name = doc.value.name.replace(/[<>:"/\\|?*]/g, '_').trim() || '简历'

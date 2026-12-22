@@ -1,5 +1,6 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { get, set } from 'idb-keyval'
+import { exampleResume } from './example'
 import {
   initial,
   item,
@@ -152,15 +153,16 @@ export async function start(headless = false) {
   let undo: Resume | undefined
   try {
     const raw = (await get<string>(storageKey)) ?? (await get<string>('folio.v1'))
-    fresh = !raw
-    if (raw) {
+    fresh = raw === undefined
+    if (!fresh) {
+      if (!raw) throw Error()
       const obj = JSON.parse(raw)
       const list: Resume[] = obj.docs.map((d: unknown) => schema.parse(d))
       if (!list.length) throw Error()
       docs.value = list
       current.value = list[obj.current] ? obj.current : 0
       if (obj.offlineUndo) undo = schema.parse(JSON.parse(obj.offlineUndo))
-    }
+    } else docs.value = [exampleResume()]
   } catch {
     blocked = true
     saved.value = '无法读取本地简历'
@@ -169,7 +171,7 @@ export async function start(headless = false) {
   selectDoc(current.value)
   // The very first MCP read must return stable IDs for the next invocation.
   if (headless) {
-    if (fresh && !blocked && !(await save())) throw Error('无法创建空白简历')
+    if (fresh && !blocked && !(await save())) throw Error('无法保存示例简历')
     return
   }
   if (undo && undo.id === doc.value.id) past.value.push(JSON.stringify(undo))

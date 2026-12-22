@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { computed, ref, shallowRef, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import {
   Plus,
   Minus,
@@ -26,6 +26,7 @@ import {
 } from './store'
 import { icons, plain, type Block, type Layer } from './model'
 import { family, localFonts } from './fonts'
+import { flowPages } from './pageFlow'
 import Piece from './Block.vue'
 import Editable from './Editable.vue'
 const viewport = ref<HTMLElement>(),
@@ -59,13 +60,9 @@ const blocks = computed(() => {
   }
   return rows
 })
-const cuts = ref<number[]>([])
+const arranged = shallowRef<Block[][]>([[]])
 const pages = computed(() => {
-  const result: Block[][] = [[]]
-  for (const [i, b] of blocks.value.entries()) {
-    if (cuts.value.includes(i)) result.push([])
-    if (b.section.kind !== 'page') result.at(-1)!.push(b)
-  }
+  const result = [...arranged.value]
   while (doc.value.elements.some((e) => e.page >= result.length)) result.push([])
   return result
 })
@@ -78,35 +75,27 @@ watch(
   { immediate: true },
 )
 function layout() {
-  if (!probe.value) return
-  const { inset, gap, compactPages } = doc.value.style
+  if (!probe.value?.offsetWidth) return
+  const { inset, gap, compactPages, line, size } = doc.value.style
+  // Don't replace a live caret or a selection that the formatting toolbar is using.
+  if (compactPages && !preview.value && !busy.value && editingFlow()) return
   // The footer can extend beyond a small page margin. Measure it unscaled.
   const footer = viewport.value?.querySelector<HTMLElement>('.sheet .folio')
   const bottom = footer ? Math.min(1121 - inset, footer.offsetTop - 8) : 1121 - inset
-  const available = bottom - inset
-  const split: number[] = []
-  let used = 0
-  let tooTall = false
-  Array.from(probe.value.children).forEach((el, i) => {
-    const b = blocks.value[i]
-    if (!b) return
-    const h = el.getBoundingClientRect().height
-    const spacing = b.first ? gap : gap * 0.65
-    if (b.section.kind === 'page') {
-      split.push(i)
-      used = 0
-      return
-    }
-    if (h > available) tooTall = true
-    // Compact mode skips per-module breaks but keeps standalone page markers.
-    if (used && ((!compactPages && b.section.breakBefore && b.first) || used + spacing + h > available)) {
-      split.push(i)
-      used = 0
-    }
-    used += h + (used ? spacing : 0)
-  })
-  overflow.value = tooTall
-  if (String(cuts.value) !== String(split)) cuts.value = split
+  const result = flowPages(probe.value, blocks.value, { available: bottom - inset, gap, compact: compactPages, lineHeight: size * line })
+  overflow.value = result.overflow
+  arranged.value = result.pages
+}
+function editingFlow() {
+  const active = document.activeElement
+  if (active?.matches('.sheet .description[contenteditable="true"]')) return true
+  if (!active?.closest('.toolbar')) return false
+  const anchor = getSelection()?.anchorNode
+  const el = anchor instanceof Element ? anchor : anchor?.parentElement
+  return !!el?.closest('.sheet .description[contenteditable="true"]')
+}
+function afterEdit(e: FocusEvent) {
+  if (e.target instanceof HTMLElement && e.target.closest('.sheet .description, .toolbar')) void nextTick(layout)
 }
 function fit() {
   if (viewport.value)
@@ -123,12 +112,21 @@ const observer = new ResizeObserver(() => {
 onMounted(() => {
   observer.observe(viewport.value!)
   observer.observe(probe.value!)
+  document.addEventListener('focusout', afterEdit)
   fit()
   layout()
   document.fonts.ready.then(layout)
 })
-onBeforeUnmount(() => observer.disconnect())
-watch([blocks, style, localFonts, () => doc.value.style.numbers, () => doc.value.style.theme, () => doc.value.style.compactPages], () => nextTick(layout), { deep: true })
+onBeforeUnmount(() => {
+  observer.disconnect()
+  document.removeEventListener('focusout', afterEdit)
+})
+watch(doc, () => {
+  const active = document.activeElement
+  if (active instanceof HTMLElement && active.matches('.sheet .description[contenteditable="true"]')) active.blur()
+  void nextTick(layout)
+})
+watch([blocks, style, localFonts, preview, busy, () => doc.value.style.numbers, () => doc.value.style.theme, () => doc.value.style.compactPages], () => nextTick(layout), { deep: true })
 watch([zoom, preview], () => nextTick(fit))
 function scroll() {
   let best = Infinity
@@ -199,7 +197,7 @@ function layerStyle(l: Layer) {
       <div class="pages" :style="{ width: 794 * scale + 'px' }">
         <div class="frame" v-for="(rows, n) in pages" :key="n" :style="{ height: 1123 * scale + 'px' }">
           <div :class="['sheet', 'paper', doc.style.theme]" :style="{ transform: `scale(${scale})` }">
-            <Piece v-for="b in rows" :block="b" :key="b.item?.id || b.section.id" />
+            <Piece v-for="b in rows" :block="b" :key="`${b.item?.id || b.section.id}:${b.fragment?.start || 0}`" />
             <div
               v-for="l in doc.elements.filter((e) => e.page === n)"
               :key="l.id"

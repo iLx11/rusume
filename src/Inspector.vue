@@ -157,7 +157,7 @@ function addContact(icon: keyof typeof icons) {
         <div class="label">页面设置</div>
         <div class="pagination-setting">
           <label>自动紧凑分页<input class="switch" type="checkbox" v-model="t.compactPages" aria-describedby="pagination-hint" /></label>
-          <p class="setting-note" id="pagination-hint">尽量填满前一页，不拆开单条内容。开启时忽略模块的「另起一页」，仍保留单独添加的分页符。</p>
+          <p class="setting-note" id="pagination-hint">长条目可在段落或列表项之间跨页。可直接点击纸面编辑，离开正文后重新分页。独立分页符仍生效。</p>
         </div>
         <label>纸张颜色<input type="color" v-model="t.paper" /></label>
         <label>页眉插画<input class="switch" type="checkbox" v-model="t.art" /></label>
@@ -316,7 +316,7 @@ function addContact(icon: keyof typeof icons) {
               placeholder="时间或备注"
             />
             <input v-model="it.tags" placeholder="标签，用逗号分隔" />
-            <Editable v-model="it.body" class="editor body" />
+            <Editable :id="`entry-body-${it.id}`" v-model="it.body" class="editor body" />
             <button class="outline wide" @click="upload(false,it)"><ImagePlus/>{{it.src?'更换':'添加'}}条目配图</button>
             <template v-if="it.src">
               <label>配图大小<input type="range" min="60" max="145" :value="it.imageSize||91" @input="it.imageSize=Number(($event.target as HTMLInputElement).value)"/></label>
